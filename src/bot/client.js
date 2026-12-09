@@ -42,6 +42,7 @@ class WhatsAppClient extends EventEmitter {
     this.isStarting = false;
     this.isShuttingDown = false;
     this.autoPairAttempted = false;
+    this.readyForPairing = false;
     this.messageHandler = null;
     this.baileysLogger = pino({ level: config.logLevel === 'debug' || config.logLevel === 'trace' ? config.logLevel : 'silent' });
   }
@@ -114,6 +115,7 @@ class WhatsAppClient extends EventEmitter {
 
       this.sock = sock;
       this.autoPairAttempted = false;
+      this.readyForPairing = false;
 
       sock.ev.on('creds.update', saveCreds);
 
@@ -131,18 +133,6 @@ class WhatsAppClient extends EventEmitter {
           logger.error({ err }, 'Unhandled error in WhatsApp message handler');
         }
       });
-
-      // Optional headless auto-pairing if PHONE_NUMBER is configured and creds are unregistered
-      if (config.phoneNumber && !sock.authState.creds.registered && !this.autoPairAttempted) {
-        this.autoPairAttempted = true;
-        setTimeout(() => {
-          if (this.sock === sock && !sock.authState.creds.registered && this.status !== 'connected') {
-            this.requestPairingCode(config.phoneNumber).catch((err) => {
-              logger.warn({ err }, 'Startup auto-pairing code request failed');
-            });
-          }
-        }, 2500).unref?.();
-      }
     } catch (err) {
       logger.error({ err }, 'Failed to initialize WhatsApp socket');
       this.lastError = err.message;
@@ -173,13 +163,31 @@ class WhatsAppClient extends EventEmitter {
       throw new Error('WhatsApp is already linked. Click Logout / Relink first to pair a new device.');
     }
 
-    const rawCode = await this.sock.requestPairingCode(digits);
-    const formatted = formatPairingCode(rawCode);
-    this.pairingCode = formatted;
-    this.lastError = null;
-    logger.info({ phone: digits, pairingCode: formatted }, 'Generated WhatsApp pairing code');
-    this.#emitState();
-    return formatted;
+    // Wait until Baileys completes the Noise handshake and emits its first QR/pairing-ready state
+    const deadline = Date.now() + 12000;
+    while (!this.readyForPairing && Date.now() < deadline) {
+      if (this.status === 'connected' || this.sock?.authState?.creds?.registered) {
+        throw new Error('WhatsApp is already linked.');
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+
+    if (!this.readyForPairing) {
+      throw new Error('WhatsApp handshake is still initializing. Please try again in a few seconds or use QR Code.');
+    }
+
+    try {
+      const rawCode = await this.sock.requestPairingCode(digits);
+      const formatted = formatPairingCode(rawCode);
+      this.pairingCode = formatted;
+      this.lastError = null;
+      logger.info({ phone: digits, pairingCode: formatted }, 'Generated WhatsApp pairing code');
+      this.#emitState();
+      return formatted;
+    } catch (err) {
+      const msg = err?.message || 'WhatsApp rejected pairing code request';
+      throw new Error(`${msg}. Try again or scan the QR Code tab.`);
+    }
   }
 
   /**
@@ -278,6 +286,7 @@ class WhatsAppClient extends EventEmitter {
         // Ignore
       }
       this.sock = null;
+      this.readyForPairing = false;
     }
   }
 
@@ -286,6 +295,7 @@ class WhatsAppClient extends EventEmitter {
 
     if (qr) {
       this.qrRaw = qr;
+      this.readyForPairing = true;
       this.status = 'waiting_qr';
       this.lastError = null;
       try {
@@ -301,6 +311,18 @@ class WhatsAppClient extends EventEmitter {
       logger.info('New WhatsApp QR code generated (scan via Web Studio or terminal)');
       qrcodeTerminal.generate(qr, { small: true });
       this.#emitState();
+
+      // Trigger optional auto-pairing ONLY after socket handshake is ready
+      if (config.phoneNumber && !sock.authState.creds.registered && !this.autoPairAttempted) {
+        this.autoPairAttempted = true;
+        setTimeout(() => {
+          if (this.sock === sock && !sock.authState.creds.registered && this.status !== 'connected') {
+            this.requestPairingCode(config.phoneNumber).catch((err) => {
+              logger.warn({ message: err.message }, 'Startup auto-pairing skipped (use QR or request manually)');
+            });
+          }
+        }, 1000).unref?.();
+      }
     }
 
     if (connection === 'open') {
@@ -335,6 +357,7 @@ class WhatsAppClient extends EventEmitter {
       if (this.isShuttingDown) return;
 
       this.sock = null;
+      this.readyForPairing = false;
 
       if (isLoggedOut) {
         this.status = 'logged_out';
