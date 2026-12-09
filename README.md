@@ -165,3 +165,11 @@ This repository ships with a `Dockerfile` (`node:20-slim` + `ffmpeg`) and a `GET
    fly secrets set DASHBOARD_PASSWORD="your-strong-password"
    fly deploy
    ```
+
+### 5. GitHub Codespaces (Run Directly Inside GitHub)
+> **Note:** Static **GitHub Pages** cannot run Node.js, FFmpeg, or WhatsApp Baileys. **GitHub Codespaces** provides a free cloud Linux container inside GitHub (60 free hours/month on GitHub Free, pauses when idle).
+
+1. *(Optional)* In your GitHub repo **Settings → Secrets and variables → Codespaces**, add `DASHBOARD_PASSWORD`, `PHONE_NUMBER`, `OWNER_JID`, and `STATUS_JID_LIST`.
+2. On your GitHub repository page, click **Code → Codespaces → Create codespace on main**.
+3. Wait for `.devcontainer/devcontainer.json` to finish installing `ffmpeg` and npm dependencies.
+4. Run `npm start` in the Codespaces terminal and open the forwarded **Port 3000** URL (`https://...-3000.app.github.dev`) — set the port visibility to **Public** or **Private** in the **Ports** tab if opening from your phone.

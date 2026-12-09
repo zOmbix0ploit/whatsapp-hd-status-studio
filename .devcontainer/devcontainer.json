@@ -1,0 +1,20 @@
+{
+  "name": "StatusHD Studio By Nethuna",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg && sudo rm -rf /var/lib/apt/lists/* && npm install",
+  "postAttachCommand": "echo 'Run: npm start (or set Codespaces Secrets for DASHBOARD_PASSWORD & PHONE_NUMBER)'",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "StatusHD Studio Web Dashboard",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}
