@@ -100,11 +100,11 @@
         ...(options.headers || {}),
       },
     });
-    if (res.status === 401) {
-      showAuthModal();
-      throw new Error('Authentication required');
-    }
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && url !== '/api/auth/login') {
+      showAuthModal();
+      throw new Error(data.error || 'Authentication required');
+    }
     if (!res.ok) {
       throw new Error(data.error || `Request failed (${res.status})`);
     }

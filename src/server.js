@@ -14,11 +14,14 @@ import { whatsappClient } from './bot/client.js';
 
 const SESSION_COOKIE_NAME = 'statushd_session';
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
-const SESSION_SECRET = crypto.randomBytes(32);
 
 function sha256(str) {
   return crypto.createHash('sha256').update(String(str)).digest();
 }
+
+const SESSION_SECRET = config.dashboardPassword
+  ? sha256(`statushd-session-v1:${config.dashboardPassword}`)
+  : crypto.randomBytes(32);
 
 function verifyPassword(input) {
   if (!config.dashboardPassword) return true;
@@ -223,7 +226,9 @@ export function createAppServer() {
         : 'chat';
       const caption = typeof req.body?.caption === 'string' ? req.body.caption.slice(0, 1000) : '';
       const targetRaw = typeof req.body?.targetNumber === 'string' ? req.body.targetNumber : '';
-      const targetJid = targetRaw.trim() ? normalizeJid(targetRaw) : whatsappClient.getDefaultTargetJid();
+      const targetJid = targetRaw.trim()
+        ? normalizeJid(targetRaw)
+        : (whatsappClient.getSelfJid() || whatsappClient.getDefaultTargetJid());
 
       const mediaType = detectMediaType(req.file.mimetype, req.file.originalname);
       if (!mediaType) {
