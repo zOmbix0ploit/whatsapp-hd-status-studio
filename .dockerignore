@@ -1,0 +1,10 @@
+node_modules/
+auth_info/
+tmp/
+.env
+.env.*
+!.env.example
+.git/
+.gitignore
+*.log
+README.md

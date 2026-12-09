@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>StatusHD Studio — Zero-Loss WhatsApp Status</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Ambient Background Glow -->
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- Password Login Modal -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="glass-card modal-card">
+      <div class="modal-header">
+        <div class="brand-icon">
+          <i data-lucide="shield-check"></i>
+        </div>
+        <div>
+          <h2 id="authTitle">StatusHD Studio</h2>
+          <p class="muted">Enter your dashboard password to continue</p>
+        </div>
+      </div>
+      <form id="authForm" class="stack-md">
+        <div class="field">
+          <label for="authPassword">Dashboard Password</label>
+          <input
+            id="authPassword"
+            type="password"
+            placeholder="••••••••••••"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <p id="authError" class="error-text hidden"></p>
+        <button type="submit" class="btn btn-primary btn-full" id="authSubmitBtn">
+          <i data-lucide="unlock"></i>
+          <span>Unlock Studio</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Status Bar -->
+    <header class="topbar glass-card">
+      <div class="topbar-brand">
+        <div class="brand-icon">
+          <i data-lucide="sparkles"></i>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>StatusHD Studio</h1>
+            <span class="pill-tag">ZERO LOSS</span>
+          </div>
+          <p class="muted text-xs" id="connectedAccountText">Initializing WhatsApp engine...</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="connectionBadge" class="status-badge status-reconnecting">
+          <span class="status-dot"></span>
+          <span id="connectionBadgeLabel">Connecting</span>
+        </div>
+
+        <button id="relinkBtn" class="btn btn-ghost btn-sm" type="button" title="Logout and relink WhatsApp">
+          <i data-lucide="log-out"></i>
+          <span>Logout / Relink</span>
+        </button>
+
+        <button id="signOutBtn" class="btn btn-ghost btn-sm hidden" type="button" title="Lock dashboard">
+          <i data-lucide="lock"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- Visual WhatsApp Linking Panel (Shown when disconnected) -->
+      <section id="linkingPanel" class="glass-card linking-panel hidden">
+        <div class="section-header">
+          <div>
+            <h2>Link WhatsApp Account</h2>
+            <p class="muted">Connect directly in your browser using QR Code or an 8-digit Pairing Code.</p>
+          </div>
+          <div class="tab-switch" role="tablist">
+            <button type="button" class="tab-btn active" data-link-tab="qr" role="tab" aria-selected="true">
+              <i data-lucide="qr-code"></i>
+              <span>QR Code</span>
+            </button>
+            <button type="button" class="tab-btn" data-link-tab="pairing" role="tab" aria-selected="false">
+              <i data-lucide="smartphone"></i>
+              <span>Pairing Code</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- QR Tab -->
+        <div id="qrTabContent" class="link-tab-body">
+          <div class="qr-layout">
+            <div class="qr-frame" id="qrFrame">
+              <img id="qrImage" class="hidden" alt="WhatsApp Link QR Code" />
+              <div id="qrPlaceholder" class="qr-placeholder">
+                <i data-lucide="loader-2" class="spin"></i>
+                <span>Generating QR code...</span>
+              </div>
+            </div>
+            <ol class="steps-list">
+              <li>Open <strong>WhatsApp</strong> on your phone.</li>
+              <li>Go to <strong>Settings &rarr; Linked Devices</strong> (or Menu &rarr; Linked Devices).</li>
+              <li>Tap <strong>Link a Device</strong> and scan the QR code on the left.</li>
+              <li>This panel automatically collapses once connected.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Pairing Code Tab -->
+        <div id="pairingTabContent" class="link-tab-body hidden">
+          <form id="pairingForm" class="pairing-form">
+            <div class="field">
+              <label for="pairingPhoneInput">Phone Number (with country code, no + or spaces)</label>
+              <div class="input-row">
+                <input
+                  id="pairingPhoneInput"
+                  type="tel"
+                  inputmode="numeric"
+                  placeholder="e.g. 14155552671"
+                  required
+                />
+                <button type="submit" class="btn btn-primary" id="pairingBtn">
+                  <i data-lucide="key-round"></i>
+                  <span>Get Code</span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <p id="pairingError" class="error-text hidden"></p>
+
+          <div id="pairingCodeBox" class="pairing-code-box hidden">
+            <span class="muted text-xs">ENTER THIS CODE IN WHATSAPP &rarr; LINKED DEVICES &rarr; LINK WITH PHONE NUMBER</span>
+            <div class="pairing-code-row">
+              <code id="pairingCodeValue">---- ----</code>
+              <button type="button" class="btn btn-ghost btn-sm" id="copyPairingBtn">
+                <i data-lucide="copy"></i>
+                <span>Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HD Media Studio (Main Card) -->
+      <section class="glass-card studio-card">
+        <div class="section-header">
+          <div>
+            <h2>HD Media Studio</h2>
+            <p class="muted">Upload raw photos &amp; videos up to 300 MB. Zero WhatsApp re-compression.</p>
+          </div>
+          <span class="spec-chip">H.264 High &bull; 15.5 MB Guard</span>
+        </div>
+
+        <form id="studioForm" class="stack-lg">
+          <!-- Drag & Drop Uploader -->
+          <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload media file">
+            <input
+              id="mediaFileInput"
+              type="file"
+              accept="video/mp4,video/quicktime,video/x-matroska,video/webm,image/jpeg,image/png,image/webp,.mp4,.mov,.mkv,.jpg,.jpeg,.png,.webp"
+              hidden
+            />
+            <div id="dropPrompt" class="drop-prompt">
+              <div class="drop-icon">
+                <i data-lucide="upload-cloud"></i>
+              </div>
+              <p class="drop-title">Drop photo or video here, or <span class="accent-link">browse</span></p>
+              <p class="muted text-xs">Supports MP4, MOV, MKV, JPG, PNG, WEBP &bull; Max 300 MB</p>
+            </div>
+
+            <!-- Instant Media Preview -->
+            <div id="previewContainer" class="preview-container hidden">
+              <div class="preview-media-wrap">
+                <video id="videoPreview" class="preview-media hidden" controls playsinline muted></video>
+                <img id="imagePreview" class="preview-media hidden" alt="Selected media preview" />
+              </div>
+              <div class="preview-meta">
+                <div class="preview-file-info">
+                  <strong id="previewFileName">media.mp4</strong>
+                  <div class="meta-chips" id="previewMetaChips"></div>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="clearMediaBtn">
+                  <i data-lucide="x"></i>
+                  <span>Change File</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quality Presets -->
+          <div class="field">
+            <label>Quality Preset</label>
+            <div class="option-grid">
+              <label class="option-card">
+                <input type="radio" name="preset" value="1080p" checked />
+                <div class="option-content">
+                  <div class="option-title-row">
+                    <span>1080p HD (Auto-Split 29s)</span>
+                    <span class="badge-recommended">Best</span>
+                  </div>
+                  <p class="muted text-xs">Splits videos &gt;30s into crisp 29-second Status parts.</p>
+                </div>
+              </label>
+
+              <label class="option-card">
+                <input type="radio" name="preset" value="720p" />
+                <div class="option-content">
+                  <div class="option-title-row">
+                    <span>720p Single Clip (Up to 60s)</span>
+                  </div>
+                  <p class="muted text-xs">Fits longer clips under 16 MB without splitting.</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Delivery Mode Toggle -->
+          <div class="field">
+            <label>Delivery Mode</label>
+            <div class="option-grid option-grid-3">
+              <label class="option-card">
+                <input type="radio" name="deliveryMode" value="chat" checked />
+                <div class="option-content">
+                  <div class="option-title-row">
+                    <span>Send to My WhatsApp Chat</span>
+                    <span class="badge-recommended">Recommended</span>
+                  </div>
+                  <p class="muted text-xs">Delivers native HD media so you tap Forward &rarr; My Status.</p>
+                </div>
+              </label>
+
+              <label class="option-card">
+                <input type="radio" name="deliveryMode" value="status" />
+                <div class="option-content">
+                  <div class="option-title-row">
+                    <span>Post Directly to Status</span>
+                  </div>
+                  <p class="muted text-xs">Publishes via <code>status@broadcast</code> to <code>STATUS_JID_LIST</code>.</p>
+                </div>
+              </label>
+
+              <label class="option-card">
+                <input type="radio" name="deliveryMode" value="download" />
+                <div class="option-content">
+                  <div class="option-title-row">
+                    <span>Browser Download Only</span>
+                  </div>
+                  <p class="muted text-xs">Optimize &amp; download HD clips locally without sending.</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Caption & Target Number -->
+          <div class="two-col">
+            <div class="field">
+              <label for="captionInput">Optional Caption</label>
+              <input id="captionInput" type="text" maxlength="1000" placeholder="Add a caption for your Status..." />
+            </div>
+            <div class="field" id="targetNumberField">
+              <label for="targetNumberInput">Target WhatsApp Number (optional)</label>
+              <input id="targetNumberInput" type="tel" placeholder="Defaults to linked / OWNER_JID" />
+            </div>
+          </div>
+
+          <p id="studioError" class="error-text hidden"></p>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-full" id="processBtn" disabled>
+            <i data-lucide="wand-2"></i>
+            <span>Optimize &amp; Deliver HD Media</span>
+          </button>
+        </form>
+
+        <!-- Real-Time Active Progress Panel -->
+        <div id="activeProgressCard" class="progress-panel hidden">
+          <div class="progress-header">
+            <div class="progress-title">
+              <i data-lucide="cpu" class="spin-slow"></i>
+              <span id="activeStageText">Preparing job...</span>
+            </div>
+            <span id="activePercentText" class="percent-text">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="activeProgressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div id="activeDownloadsRow" class="downloads-row hidden"></div>
+        </div>
+      </section>
+
+      <!-- Recent Jobs & Queue Panel -->
+      <aside class="glass-card jobs-card">
+        <div class="section-header">
+          <div>
+            <h2>Recent Jobs &amp; Queue</h2>
+            <p class="muted">Live encoding queue &amp; compression savings</p>
+          </div>
+          <span class="count-pill" id="jobsCountPill">0</span>
+        </div>
+
+        <div id="jobsList" class="jobs-list">
+          <div class="empty-state">
+            <i data-lucide="film"></i>
+            <p>No media jobs yet.</p>
+            <span class="muted text-xs">Upload a file or send one to the bot on WhatsApp.</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

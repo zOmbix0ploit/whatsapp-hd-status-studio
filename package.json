@@ -1,0 +1,35 @@
+{
+  "name": "whatsapp-hd-status-studio",
+  "version": "1.0.0",
+  "description": "WhatsApp HD Status Studio — Zero quality-drop Web Dashboard & Baileys bot powered by FFmpeg and Sharp",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "keywords": [
+    "whatsapp",
+    "status",
+    "baileys",
+    "ffmpeg",
+    "sharp",
+    "hd-status"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "^7.2.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "pino": "^10.4.0",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.35.6",
+    "ws": "^8.23.2"
+  }
+}
