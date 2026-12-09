@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import makeWASocket, {
   Browsers,
   DisconnectReason,
@@ -43,6 +44,7 @@ class WhatsAppClient extends EventEmitter {
     this.isShuttingDown = false;
     this.autoPairAttempted = false;
     this.readyForPairing = false;
+    this.saveQueue = Promise.resolve();
     this.messageHandler = null;
     this.baileysLogger = pino({ level: config.logLevel === 'debug' || config.logLevel === 'trace' ? config.logLevel : 'silent' });
   }
@@ -117,7 +119,18 @@ class WhatsAppClient extends EventEmitter {
       this.autoPairAttempted = false;
       this.readyForPairing = false;
 
-      sock.ev.on('creds.update', saveCreds);
+      sock.ev.on('creds.update', () => {
+        if (this.sock !== sock) return;
+        this.saveQueue = this.saveQueue
+          .then(async () => {
+            if (this.sock !== sock) return;
+            await fs.mkdir(config.authDir, { recursive: true });
+            await saveCreds();
+          })
+          .catch((err) => {
+            logger.debug({ message: err?.message }, 'Ignored trailing creds save error');
+          });
+      });
 
       sock.ev.on('connection.update', async (update) => {
         // Ignore stale events from replaced socket instances
@@ -188,13 +201,7 @@ class WhatsAppClient extends EventEmitter {
       // Recover automatically if unregistered auth_info state is corrupted
       if (allowResetRetry && !this.sock?.authState?.creds?.registered) {
         logger.warn({ message: err?.message }, 'Pairing code failed; resetting unregistered auth state and retrying once');
-        try {
-          this.sock?.end(undefined);
-        } catch {
-          // Ignore
-        }
-        this.sock = null;
-        this.readyForPairing = false;
+        await this.#disposeSocket(this.sock);
         await this.#resetAuthDir();
         await this.start();
         return this.requestPairingCode(digits, false);
@@ -215,19 +222,13 @@ class WhatsAppClient extends EventEmitter {
     }
 
     const activeSock = this.sock;
-    this.sock = null;
-
     if (activeSock) {
       try {
         await activeSock.logout();
       } catch {
         // Ignore errors if socket is already closed
       }
-      try {
-        activeSock.end(undefined);
-      } catch {
-        // Ignore
-      }
+      await this.#disposeSocket(activeSock);
     }
 
     await this.#resetAuthDir();
@@ -419,10 +420,38 @@ class WhatsAppClient extends EventEmitter {
     this.reconnectTimer.unref?.();
   }
 
+  async #disposeSocket(sock) {
+    if (this.sock === sock) {
+      this.sock = null;
+      this.readyForPairing = false;
+    }
+    if (sock) {
+      try {
+        sock.ev.removeAllListeners?.('creds.update');
+        sock.ev.removeAllListeners?.('connection.update');
+        sock.ev.removeAllListeners?.('messages.upsert');
+      } catch {
+        // Ignore
+      }
+      try {
+        sock.end(undefined);
+      } catch {
+        // Ignore
+      }
+    }
+    await this.saveQueue.catch(() => {});
+  }
+
   async #resetAuthDir() {
     try {
-      await fs.rm(config.authDir, { recursive: true, force: true });
+      await this.saveQueue.catch(() => {});
       await fs.mkdir(config.authDir, { recursive: true });
+      const entries = await fs.readdir(config.authDir);
+      await Promise.all(
+        entries.map((entry) =>
+          fs.rm(path.join(config.authDir, entry), { recursive: true, force: true })
+        )
+      );
       logger.info('Cleared WhatsApp auth_info state');
     } catch (err) {
       logger.error({ err }, 'Failed to reset auth_info directory');
