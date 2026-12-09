@@ -134,7 +134,8 @@
       els.connectionBadgeLabel.textContent = 'Connected';
       const phoneLabel = wa.user?.phone ? `+${wa.user.phone}` : 'Linked';
       const nameLabel = wa.user?.name ? `${wa.user.name} (${phoneLabel})` : phoneLabel;
-      els.connectedAccountText.textContent = `Linked as ${nameLabel}`;
+      els.connectedAccountText.textContent = `Linked as ${nameLabel} — HD uploads auto-deliver here`;
+      els.targetNumberInput.placeholder = `Connected: ${phoneLabel} (auto-delivers here)`;
       els.linkingPanel.classList.add('hidden');
       els.relinkBtn.disabled = false;
     } else if (wa.status === 'reconnecting' || wa.status === 'connecting') {

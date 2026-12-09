@@ -145,10 +145,10 @@ class WhatsAppClient extends EventEmitter {
   /**
    * Request an 8-digit WhatsApp pairing code for the provided phone number.
    */
-  async requestPairingCode(phoneInput) {
+  async requestPairingCode(phoneInput, allowResetRetry = true) {
     const digits = normalizePhoneDigits(phoneInput);
     if (digits.length < 7 || digits.length > 15) {
-      throw new Error('Enter a valid phone number with country code (7-15 digits, e.g. 14155552671)');
+      throw new Error('Enter a valid phone number with country code (7-15 digits, e.g. 94726920926)');
     }
 
     if (!this.sock) {
@@ -173,7 +173,7 @@ class WhatsAppClient extends EventEmitter {
     }
 
     if (!this.readyForPairing) {
-      throw new Error('WhatsApp handshake is still initializing. Please try again in a few seconds or use QR Code.');
+      throw new Error('WhatsApp handshake is still initializing. Please try again in a few seconds.');
     }
 
     try {
@@ -185,8 +185,23 @@ class WhatsAppClient extends EventEmitter {
       this.#emitState();
       return formatted;
     } catch (err) {
+      // Recover automatically if unregistered auth_info state is corrupted
+      if (allowResetRetry && !this.sock?.authState?.creds?.registered) {
+        logger.warn({ message: err?.message }, 'Pairing code failed; resetting unregistered auth state and retrying once');
+        try {
+          this.sock?.end(undefined);
+        } catch {
+          // Ignore
+        }
+        this.sock = null;
+        this.readyForPairing = false;
+        await this.#resetAuthDir();
+        await this.start();
+        return this.requestPairingCode(digits, false);
+      }
+
       const msg = err?.message || 'WhatsApp rejected pairing code request';
-      throw new Error(`${msg}. Try again or scan the QR Code tab.`);
+      throw new Error(`${msg}. Please wait a moment and try again.`);
     }
   }
 

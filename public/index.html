@@ -85,22 +85,57 @@
         <div class="section-header">
           <div>
             <h2>Link WhatsApp Account</h2>
-            <p class="muted">Connect directly in your browser using QR Code or an 8-digit Pairing Code.</p>
+            <p class="muted">Enter your WhatsApp number to trigger an activation prompt on your phone—or scan QR.</p>
           </div>
           <div class="tab-switch" role="tablist">
-            <button type="button" class="tab-btn active" data-link-tab="qr" role="tab" aria-selected="true">
+            <button type="button" class="tab-btn active" data-link-tab="pairing" role="tab" aria-selected="true">
+              <i data-lucide="smartphone"></i>
+              <span>Phone Number</span>
+            </button>
+            <button type="button" class="tab-btn" data-link-tab="qr" role="tab" aria-selected="false">
               <i data-lucide="qr-code"></i>
               <span>QR Code</span>
-            </button>
-            <button type="button" class="tab-btn" data-link-tab="pairing" role="tab" aria-selected="false">
-              <i data-lucide="smartphone"></i>
-              <span>Pairing Code</span>
             </button>
           </div>
         </div>
 
+        <!-- Pairing Code Tab (Default) -->
+        <div id="pairingTabContent" class="link-tab-body">
+          <form id="pairingForm" class="pairing-form">
+            <div class="field">
+              <label for="pairingPhoneInput">WhatsApp Number (with country code, e.g. +94726920926 or 94726920926)</label>
+              <div class="input-row">
+                <input
+                  id="pairingPhoneInput"
+                  type="tel"
+                  inputmode="numeric"
+                  placeholder="e.g. 94726920926"
+                  required
+                />
+                <button type="submit" class="btn btn-primary" id="pairingBtn">
+                  <i data-lucide="send"></i>
+                  <span>Send Activation</span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <p id="pairingError" class="error-text hidden"></p>
+
+          <div id="pairingCodeBox" class="pairing-code-box hidden">
+            <span class="muted text-xs">TAP THE WHATSAPP NOTIFICATION ON YOUR PHONE &amp; ENTER THIS 8-DIGIT CODE (OR LINKED DEVICES &rarr; LINK WITH PHONE NUMBER):</span>
+            <div class="pairing-code-row">
+              <code id="pairingCodeValue">---- ----</code>
+              <button type="button" class="btn btn-ghost btn-sm" id="copyPairingBtn">
+                <i data-lucide="copy"></i>
+                <span>Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- QR Tab -->
-        <div id="qrTabContent" class="link-tab-body">
+        <div id="qrTabContent" class="link-tab-body hidden">
           <div class="qr-layout">
             <div class="qr-frame" id="qrFrame">
               <img id="qrImage" class="hidden" alt="WhatsApp Link QR Code" />
@@ -115,41 +150,6 @@
               <li>Tap <strong>Link a Device</strong> and scan the QR code on the left.</li>
               <li>This panel automatically collapses once connected.</li>
             </ol>
-          </div>
-        </div>
-
-        <!-- Pairing Code Tab -->
-        <div id="pairingTabContent" class="link-tab-body hidden">
-          <form id="pairingForm" class="pairing-form">
-            <div class="field">
-              <label for="pairingPhoneInput">Phone Number (with country code, no + or spaces)</label>
-              <div class="input-row">
-                <input
-                  id="pairingPhoneInput"
-                  type="tel"
-                  inputmode="numeric"
-                  placeholder="e.g. 14155552671"
-                  required
-                />
-                <button type="submit" class="btn btn-primary" id="pairingBtn">
-                  <i data-lucide="key-round"></i>
-                  <span>Get Code</span>
-                </button>
-              </div>
-            </div>
-          </form>
-
-          <p id="pairingError" class="error-text hidden"></p>
-
-          <div id="pairingCodeBox" class="pairing-code-box hidden">
-            <span class="muted text-xs">ENTER THIS CODE IN WHATSAPP &rarr; LINKED DEVICES &rarr; LINK WITH PHONE NUMBER</span>
-            <div class="pairing-code-row">
-              <code id="pairingCodeValue">---- ----</code>
-              <button type="button" class="btn btn-ghost btn-sm" id="copyPairingBtn">
-                <i data-lucide="copy"></i>
-                <span>Copy</span>
-              </button>
-            </div>
           </div>
         </div>
       </section>
